@@ -28,8 +28,8 @@ The launcher grants the canvas to one approved native app at a time.
 First successful present gives its calling task a bounded 30-minute
 interactive budget; ordinary console apps retain their 30-second budget.
 Stop/close terminates the app; process termination releases its canvas.
-The software compositor only recomposes the affected app region.
-The canvas is fixed-size for now. No hardware GPU, audio API, fullscreen,
+The software compositor only recomposes the game canvas during updates. Identical frames skip redraw, and the two kernel frame buffers are allocated only when needed and released on exit.
+The canvas is fixed-size for now. See [GAME3D.md](GAME3D.md) for the optional software 3D and physics libraries. No hardware GPU, audio API, fullscreen,
 gamepad, general UI toolkit, dynamic linker or existing Windows/Linux game
 binary support is claimed. Scripting translators are not full language VMs.
 

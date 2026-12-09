@@ -19,7 +19,7 @@ def volume(destination,root):
     lib.test_gui_rect.argtypes=[C.c_int,C.POINTER(Rect)]
     assert lib.test_format()==0
     assert lib.test_mkdir(b"/DROP")==0
-    package=bytearray((root/("build/programs/GAME.ALT" if "--game" in sys.argv else "iso/PROGRAMS/HELLO.ALT")).read_bytes())
+    package=bytearray((root/("build/programs/GAME3D.ALT" if "--game3d" in sys.argv else "build/programs/GAME.ALT" if "--game" in sys.argv else "iso/PROGRAMS/HELLO.ALT")).read_bytes())
     title=b"Folder Test"
     package[16:48]=title.ljust(32,b"\0")
     package=bytes(package)
@@ -64,6 +64,28 @@ def run(environment):
     h.until(b"[ALTOSecurity] Approval baseline saved with SHA-256 hashes\r\n",timeout=35)
     started=launch("folder test",20)
     assert "[ALTOS App] Application started." in started,started
+    if "--game3d" in sys.argv:
+        time.sleep(.5)
+        h.capture("game3d-a")
+        def color_pixels(name):
+            with (h.ART/(name+".ppm")).open("rb") as f:
+                f.readline();w,height=map(int,f.readline().split());f.readline();rgb=f.read()
+            points=[]
+            for y in range(238,358):
+                for x in range(108,268):
+                    i=(y*w+x)*3;r,g,b=rgb[i:i+3]
+                    if max(r,g,b)>100 and max(r,g,b)-min(r,g,b)>55:
+                        points.append((x,y,r,g,b))
+            assert len(points)>40,(name,len(points))
+            return points
+        first=color_pixels("game3d-a")
+        h.press("d");time.sleep(.35);h.capture("game3d-b")
+        assert color_pixels("game3d-b")!=first
+        h.press("spc");time.sleep(.35);h.capture("game3d-c")
+        assert color_pixels("game3d-c")!=color_pixels("game3d-b")
+        h.press("q");h.until(b"[ALTOS App] Application finished.\r\n",timeout=10)
+        print("PASS: native software 3D scene rendered and animated, Q exit",flush=True)
+        return
     if "--game" in sys.argv:
         time.sleep(1)
         h.capture("game-frame-a")
