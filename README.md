@@ -51,7 +51,7 @@ python tests/test_project.py
 python tests/smoke.py
 ```
 
-最後のテストはデフォルトで8言語のパッケージを実際にビルドします。Rust SDK未導入の場合は `--skip-rust` で残りを検証できます。Windowsでは `python tests/test_alt_app_package.py` でCパーサーも検証できます（`lld-link` が必要）。
+最後のテストはデフォルトで8言語のパッケージを実際にビルドします。Rust SDK未導入の場合は `--skip-rust` で残りを検証できます。Windowsでは `python tests/test_alt_app_package.py` でCパーサーも検証できます（LLVMのCOFFリンカー `lld-link` または `ld.lld -flavor link` が必要）。
 
 ALTOS guest: 静的x86-64 ELF、最大実行ファイル512 KiB、ユーザーモードで既存セキュリティポリシーを適用。最初から任意の外部コードを管理者権限で自動実行する機能ではありません。
 
