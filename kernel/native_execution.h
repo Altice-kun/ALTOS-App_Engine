@@ -1,6 +1,7 @@
 #ifndef ALTOS_NATIVE_EXECUTION_H
 #define ALTOS_NATIVE_EXECUTION_H
 
+#include "native_game.h"
 #ifndef ALTOS_MEMORY_HOST_TEST
 #include "../include/altos_user_abi.h"
 #include "../build/programs/native_probe.generated.h"
@@ -564,6 +565,9 @@ static interrupt_frame_t* native_interrupt_dispatch(interrupt_frame_t* frame){
     case ALTOS_USER_IPC_RECV:
     case ALTOS_USER_IPC_RECV_PAGE:
         frame->rax=native_ipc_call(task,frame);
+        break;
+    case ALTOS_GAME_PRESENT: case ALTOS_GAME_POLL:
+        frame->rax=native_game_call(task,frame);
         break;
     case ALTOS_USER_WIDGET_INFO: case ALTOS_USER_WIDGET_BLIT: case ALTOS_USER_WIDGET_POLL:
         frame->rax=native_widget_call(task,frame);

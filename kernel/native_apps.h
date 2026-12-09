@@ -36,6 +36,7 @@ static void native_app_output(uint64_t process, const char* text, unsigned count
 
 static void native_app_stop(void) {
     if (!native_app.task) return;
+    native_game_release();
     task_cancel(native_app.task);
     task_reap(native_app.task);
     native_app.process=native_app.task=0;
@@ -55,6 +56,7 @@ static void native_app_poll(void) {
     int slot=task_slot_by_id(native_app.task);
     if (slot>=0 && kernel_tasks[slot].state!=TASK_ZOMBIE) return;
     int exit_code=slot<0 ? -1 : kernel_tasks[slot].exit_status;
+    native_game_release();
     if (slot>=0) task_reap(native_app.task);
     native_app.process=native_app.task=0;
     native_app.exit_code=exit_code;
@@ -76,6 +78,7 @@ static int native_app_launch_elf(const uint8_t* elf,unsigned length,const char* 
             process_destroy(process,user->id);
         else {
             native_app.process=process;native_app.task=task;native_app.owner=user->id;
+            native_game_grant(process,user->id);
             native_app.length=0;native_app.output[0]=0;native_app.exit_code=0;
             content_copy(native_app.title,title,sizeof(native_app.title));
             native_app_status("Application running");

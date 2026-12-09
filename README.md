@@ -55,6 +55,10 @@ python tests/smoke.py
 
 ALTOS guest: 静的x86-64 ELF、最大実行ファイル512 KiB、ユーザーモードで既存セキュリティポリシーを適用。最初から任意の外部コードを管理者権限で自動実行する機能ではありません。
 
+## Dynamic apps / 2D games
+
+See [GAME.md](GAME.md) for the C game template and ALTOS canvas ABI. The game template supports a software framebuffer, timed updates and focused keyboard/mouse input. It requires an ALTOS kernel with the game ABI; it is not a 3D or host binary compatibility engine.
+
 ## English
 
 This is an early source-available development SDK and ALTOS kernel integration snapshot for third-party applications. It cross-compiles native sources and deliberately bounded scripting-language subsets into the same ALTOS static x86-64 ABI. It is not a Windows/Linux binary compatibility layer. The project tooling prepares an installable directory; ALTOS itself handles execution and approval.

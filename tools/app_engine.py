@@ -14,7 +14,7 @@ else:
     from build_alt_app import MAX_ELF_BYTES, build_application, validate_elf
 
 ROOT = Path(__file__).resolve().parents[1]
-LANGUAGES = {"alang": ("mixed.alang", ["times_two.c"]), "c": ("hello.c", []),
+LANGUAGES = {"game": ("game.c", []), "alang": ("mixed.alang", ["times_two.c"]), "c": ("hello.c", []),
              "cpp": ("hello.cpp", ["twice.alang"]), "rust": ("hello.rs", ["twice.alang"]),
              "csharp": ("hello.cs", []), "python": ("hello.py", []),
              "ruby": ("hello.rb", []), "javascript": ("hello.js", [])}
