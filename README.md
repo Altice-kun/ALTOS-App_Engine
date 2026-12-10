@@ -1,66 +1,45 @@
-# ALTOS-App Engine
+# ALTOS App Engine (AAE) SDK
 
-ALTOS用のサードパーティーアプリケーション／ソフトウェア開発・実行基盤。Windows・Linuxの開発者が使い慣れた言語からALTOS向けの静的x86-64プログラムを作れるようにすることを目指します。
+ALTOS 向けアプリの開発キットです。C、C++、Rust、Go（TinyGo）、Python（MicroPython）のソースフォルダーを作成・書き出せます。この配布は SDK のソースのみで、ALTOS 本体や ALTOS APP IDE、コンパイラーは同梱しません。
 
-**初期開発版 (0.1)** — ALTOSの実際のアプリ実行ABI、パッケージ形式、既存の言語フロントエンド、サンプルに基づくSDKです。OS本体とは別にビルドできます。アプリ実行そのものはALTOS上で行います。
+## はじめ方
 
-## クイックスタート
+Python 3.11 以降で SDK のルートから実行します。
 
-準備: Python 3.11以上、Clang/LLVM (`clang` と `ld.lld` をPATHに追加)。Rustを使う場合はRustと `rustup target add x86_64-unknown-none` も準備してください。
+~~~sh
+python tools/app_engine.py new example --language c --id MYAPP
+python tools/app_engine.py export-source example MYAPP
+~~~
 
-```sh
-git clone https://github.com/Altice-kun/ALTOS-App_Engine.git
-cd ALTOS-App_Engine
-python tools/app_engine.py new myapp --language c --id MYAPP
-python tools/app_engine.py build myapp
-python tools/app_engine.py inspect myapp/dist/MYAPP/APP.ALT
-```
+生成されたフォルダー MYAPP を ALTOS のホスト側 System Apps にコピーし、ALTOS プロジェクトから python build.py run を実行します。最新のソース取り込み対応 ALTOS が必要です。ゲスト内でコンパイラーを起動するわけではありません。実行の承認が有効な環境では ALTOSecurity で新しいアプリを承認してください。信頼できるソースだけをビルドしてください。
 
-生成した `myapp/dist/MYAPP/` フォルダをALTOS上の `/System Apps/` にコピーします。次にスタートを開くとアプリが登録されます。ALTOSecurityのハッシュ承認が必要な場合は管理者が承認します。ファイルの変更時は新しいハッシュの承認が必要です。プログラムの登録では自動実行しません。
+言語指定は c、cpp、rust、go、python。capabilities はバックエンドがある言語を表示するもので、個別コンパイラーのインストール状況までは保証しません。
 
-C / C++ / Rust / C# / Python / Ruby / JavaScript / Alang 用のプロジェクトを生成できます。言語指定は `c, cpp, rust, csharp, python, ruby, javascript, alang`。プロジェクトの `app.toml` でタイトル・エントリ・リンクするソースを設定します。IDはFAT12のフォルダ名に対応する8文字以内の英数字（先頭は大文字英字）またはアンダースコアです。
+## 手元でビルドする場合
 
-## 現時点の対応範囲
+~~~sh
+python tools/app_engine.py build example
+python tools/app_engine.py inspect example/dist/MYAPP/APP.ELF
+~~~
 
-| Language | Implementation |
-| --- | --- |
-| C | Freestanding C11, ALTOS SDK and ABI |
-| C++ | Freestanding C++17; no general libc++, exceptions or RTTI |
-| Rust | Rust 2021, `no_std`, ALTOS runtime macro |
-| C# | Limited top-level source translation, not .NET/CLR |
-| Python | Limited integer/control-flow/print source translation, not CPython |
-| Ruby | Limited integer/control-flow/puts source translation, not Ruby VM |
-| JavaScript | Limited integer/control-flow/console.log source translation, not Node.js or browser JS |
-| Alang | ALTOS-native source language, C ABI linking |
+出力は ALTOS 用の静的 x86-64 ELF です。Windows/Linux アプリを動かす仕組みではありません。従来の拡張子 .ALT、パッケージ作成、読み込みは廃止しました。旧アプリはソースから作り直してください。
 
-Windows EXE/DLL、一般的なLinux ELF、既存の.NET/Python/Ruby/Node.jsアプリをそのまま動かす互換層ではありません。アプリにはALTOS向けの再ビルド・移植が必要です。GUI、動的リンク、完全な標準ライブラリ、パッケージ依存関係管理は今後の課題です。詳細は [ALANG.md](ALANG.md) を参照してください。
+- C/C++: Clang と ld.lld を PATH に設定します。C11/C++17、通常の main() と最小限の puts/putchar。C/C++ の一般的な標準ライブラリを実装したものではありません。
+- Rust: rustc と x86_64-unknown-none ターゲットを用意します。従来の rustup 環境なら rustup target add x86_64-unknown-none。no_std の単一クレートが対象で、Cargo ビルドスクリプトは実行しません。
+- Go: TinyGo 0.45.0、Go 1.27.4、WABT 1.0.42、LLVM と必要に応じて Binaryen 134a。小規模な単一 package main が対象です。cgo、外部モジュール、一般的な Go プログラム全体には対応しません。
+- Python: MicroPython v1.26.1、Clang/LLD/llvm-ar。信頼できる環境で一度 python ports/python/build_native.py を実行し、ハッシュ固定の上流アーカイブを準備します。アプリのビルドはその後オフラインで行い、ユーザーの .py をホストで実行しません。1 ファイル・UTF-8・最大 8192 バイト。CPython、pip、外部モジュールは非対応です。
 
-## ソース構成
+Go の検証済み Windows ポータブル配置は SDK 内の build/downloads 以下です。コンパイラーは信頼できるリリース元から別途用意してください。
 
-- `tools/`: ソース変換、LLVM/Rustによるクロスコンパイル、静的リンク、ALTパッケージ生成、プロジェクト支援。
-- `include/`, `programs/native/`, `programs/alang/`: ALTOS ABI v1、システムコール、ランタイム、リンカスクリプト、サンプル。
-- `kernel/`: ALTOS側の実際のプロセスローダー、ユーザーモード実行、IPC、アプリ登録・起動の統合ソース。ALTOSのカーネル内の依存関係を持つため、このSDK単体でOSをビルドするファイルではありません。
-- `tests/`: 変換器・パッケージ・プロジェクトの検証。OS実行の検証はALTOS本体のQEMUテストで実施します。
+~~~text
+go-1.27.4-altos/go/bin/
+tinygo-0.45.0-altos/tinygo/bin/
+wabt-1.0.42/bin/
+wabt-1.0.42/include/wasm-rt.h
+binaryen-134-altos/binaryen-version_134.a/bin/
+llvm-mingw-20261202-ucrt-x86_64/bin/
+~~~
 
-## テスト
+追加情報: [SDK コマンド仕様](tools/APP_ENGINE.md)。ソース書き出しは外部のビルドフックをコピーしません。ALTOS がビルドしたアプリの実行権限は ALTOS 側で管理します。
 
-```sh
-python tests/test_alang_scripts.py
-python tests/test_alang.py
-python tests/test_project.py
-python tests/smoke.py
-```
-
-最後のテストはデフォルトで8言語のパッケージを実際にビルドします。Rust SDK未導入の場合は `--skip-rust` で残りを検証できます。Windowsでは `python tests/test_alt_app_package.py` でCパーサーも検証できます（LLVMのCOFFリンカー `lld-link` または `ld.lld -flavor link` が必要）。
-
-ALTOS guest: 静的x86-64 ELF、最大実行ファイル512 KiB、ユーザーモードで既存セキュリティポリシーを適用。最初から任意の外部コードを管理者権限で自動実行する機能ではありません。
-
-## Dynamic apps / 2D games
-
-See [GAME.md](GAME.md) for the C game template and ALTOS canvas ABI. The game template supports a software framebuffer, timed updates and focused keyboard/mouse input. It requires an ALTOS kernel with the game ABI; it is not a 3D or host binary compatibility engine.
-
-## English
-
-This is an early source-available development SDK and ALTOS kernel integration snapshot for third-party applications. It cross-compiles native sources and deliberately bounded scripting-language subsets into the same ALTOS static x86-64 ABI. It is not a Windows/Linux binary compatibility layer. The project tooling prepares an installable directory; ALTOS itself handles execution and approval.
-
-No third-party compiler binaries, operating system disk images, account data, build caches, or credentials are included.
+[2D / 3D / 物理サンプル](GAME.md) も利用できます（対応カーネルが必要）。

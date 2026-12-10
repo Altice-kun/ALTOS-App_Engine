@@ -1,11 +1,4 @@
-build/
-dist/
-__pycache__/
-*.pyc
-*.obj
-*.o
-*.dll
-*.elf
-*.ELF
-*.ALT
-*.alt
+/build/
+**/dist/
+**/__pycache__/
+*.py[cod]

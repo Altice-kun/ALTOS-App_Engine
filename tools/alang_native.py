@@ -9,6 +9,7 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 RUST_TARGET = "x86_64-unknown-none"
+APP_SDK = ROOT / "tools" / "app-sdk"
 CXX_SUFFIXES = {".cc", ".cpp", ".cxx"}
 NATIVE_SUFFIXES = CXX_SUFFIXES | {".c", ".rs"}
 
@@ -68,15 +69,17 @@ def compile_object(source: Path, output: Path) -> None:
         _compile_rust(source, output)
         return
 
+    # Use Clang hosted main semantics for C++ without supplying a hosted library.
     if suffix in CXX_SUFFIXES:
-        language = ["-x", "c++", "-std=c++17", "-nostdinc++", "-fno-exceptions", "-fno-rtti",
+        language = ["-x", "c++", "-std=c++17", "-fno-builtin", "-nostdinc++", "-fno-exceptions", "-fno-rtti",
                     "-fno-threadsafe-statics", "-Werror=global-constructors",
                     "-Werror=exit-time-destructors"]
     else:
-        language = ["-x", "c", "-std=c11"]
-    subprocess.run([_tool("clang"), "-target", "x86_64-unknown-none-elf", "-Oz", "-ffreestanding",
+        language = ["-x", "c", "-std=c11", "-ffreestanding"]
+    subprocess.run([_tool("clang"), "-target", "x86_64-unknown-none-elf", "-Oz",
                     "-fno-stack-protector", "-fno-pic", "-mcmodel=large", "-mno-red-zone",
                     "-mgeneral-regs-only", "-fwrapv", *language, "-I", str(ROOT / "include"),
+                    "-I", str(APP_SDK / "include"),
                     "-c", str(source), "-o", str(output)], check=True)
 
 
@@ -85,6 +88,10 @@ def link_objects(objects: list[Path], output: Path) -> None:
     with tempfile.TemporaryDirectory(prefix=".alt-memory-", dir=output.parent) as directory:
         memory = Path(directory) / "memory.o"
         compile_object(ROOT / "programs" / "alang" / "memory.c", memory)
+        startup = Path(directory) / "startup.o"
+        stdio = Path(directory) / "stdio.o"
+        compile_object(APP_SDK / "main.c", startup)
+        compile_object(APP_SDK / "stdio.c", stdio)
         subprocess.run([_tool("ld.lld"), "--fatal-warnings", "--strip-all", "-z", "max-page-size=64", "--undefined=_start",
                         "--gc-sections", "-T", str(ROOT / "programs" / "native" / "user.ld"),
-                        "-o", str(output), *map(str, objects), "--start-lib", str(memory), "--end-lib"], check=True)
+                        "-o", str(output), *map(str, objects), "--start-lib", *map(str, (memory, startup, stdio)), "--end-lib"], check=True)

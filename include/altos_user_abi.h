@@ -75,7 +75,12 @@ enum {
     /* (absolute profile path, byte length): low 32 bits size;
      * bit 32 marks a directory. Negative values are errors.
      * Like OPEN_RO, unavailable after CAP_ENTER. */
-    ALTOS_USER_PATH_INFO
+    ALTOS_USER_PATH_INFO,
+    /* (ABI version): attach the built-in, ring-3 ALTRT shared API table. */
+    ALTOS_USER_ALTRT_MAP = 90,
+    /* (destination, capacity in bytes): copy the caller's profile path,
+     * excluding NUL, and return its byte count. No partial copies. */
+    ALTOS_USER_PROFILE_HOME = 91
 };
 #define ALTOS_USER_PATH_INFO_DIR (UINT64_C(1) << 32)
 #define ALTOS_USER_EAGAIN (-11)
