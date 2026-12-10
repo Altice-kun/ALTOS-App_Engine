@@ -1,44 +1,24 @@
-# Dynamic apps and 2D games (0.2 preview)
+# ALTOS 2D / software 3D / physics previews
 
-Requires the ALTOS kernel game ABI, not just the SDK. The regular application
-launcher preserves existing ALTOSecurity approval and Ring 3 execution.
+The standalone SDK retains the sample sources and headers; these are not a game engine or a substitute for the ALTOS kernel. Use a current ALTOS release with the matching game canvas ABI.
 
-    python tools/app_engine.py new paddle --language game --id PADDLE
-    python tools/app_engine.py build paddle
+~~~sh
+python tools/app_engine.py new paddle --language c --id PADDLE
+python -c "import shutil; shutil.copyfile('programs/alang/examples/game.c','paddle/main.c')"
+python tools/app_engine.py export-source paddle PADDLE
+~~~
 
-Copy paddle/dist/PADDLE into /System Apps, approve the file hash with
-ALTOSecurity if needed, and launch PADDLE from Start. The C sample uses A/D,
-left/right arrows, or clicks to move the paddle; Q ends the game.
+Copy PADDLE to the ALTOS host-side System Apps directory and start ALTOS with python build.py run. Approve the new app's hash with ALTOSecurity if needed, then launch it from Start. A/D, left/right, or clicks move the paddle; Q exits. The same workflow with game3d.c provides the cube and physics demo. The earlier game/game3d template names are not used; these are ordinary C projects.
 
-## Runtime
+- 2D: altos_game.h provides a bounded 160×120 software canvas, monotonic ticks, and foreground keyboard/pointer events. The kernel must grant canvas access; the hardware framebuffer is not exposed.
+- Software 3D: altos_3d.h provides a fixed-point perspective renderer, clipping, opaque triangles and a caller-owned depth buffer. No GPU acceleration.
+- Physics: altos_physics.h implements a fixed-step Q16.16 AABB enclosure with restitution, not general rigid-body, mesh, or constraint simulation.
 
-Include altos_game.h in C/C++ (Rust can call the documented ABI directly).
-- altos_game_present: copy a 160 x 120 XRGB8888 frame (76,800 bytes).
-  No physical framebuffer is exposed to applications. The kernel masks the
-  high byte and only displays a completely copied frame. Calls within two
-  100 Hz ticks return EAGAIN (up to 50 frames/s, not a measured FPS).
-- altos_game_poll: returns 1 and a queued keyboard/pointer event, or EAGAIN.
-  Pointer positions are relative to the canvas and buttons are a bitmask.
-  Input is routed only to the active canvas, with a bounded 32-event queue.
-  Keyboard reports key actions, not full key-up or gamepad state.
-- altos_game_ticks: monotonic 100 Hz ticks.
-- altos_app_wait: sleep/yield without a busy polling loop.
+In addition to ALTOS app builds, the SDK provides host-only C regressions for the 3D renderer and primitive physics. The SDK does not include the kernel, its historical patches, or the ALTOS GUI QEMU harness.
 
-The launcher grants the canvas to one approved native app at a time.
-First successful present gives its calling task a bounded 30-minute
-interactive budget; ordinary console apps retain their 30-second budget.
-Stop/close terminates the app; process termination releases its canvas.
-The software compositor only recomposes the game canvas during updates. Identical frames skip redraw, and the two kernel frame buffers are allocated only when needed and released on exit.
-The canvas is fixed-size for now. See [GAME3D.md](GAME3D.md) for the optional software 3D and physics libraries. No hardware GPU, audio API, fullscreen,
-gamepad, general UI toolkit, dynamic linker or existing Windows/Linux game
-binary support is claimed. Scripting translators are not full language VMs.
+~~~sh
+clang tests/test_3d_engine.c -o 3d-test
+clang tests/test_physics_engine.c -o physics-test
+~~~
 
-Kernel sources native_game.h, native_execution.h and native_apps.h are
-integration snapshots, with the desktop-facing delta in desktop_game.patch.
-Apply the delta to the matching ALTOS kernel (not the standalone SDK).
-The isolated QEMU test uses the ALTOS test harness, not this SDK alone:
-
-    python tests/test_qemu_graphics.py --system-apps --game
-
-Verified: actual QEMU framebuffer animation, keyboard movement, mouse click
-movement, Q exit and approval enforcement; 18 existing graphics unit tests.
+Run the resulting host test programs. Direct app builds remain optional and produce APP.ELF; the historical .ALT wrapper is not supported.
